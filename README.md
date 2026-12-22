@@ -2,7 +2,16 @@
 
 Snapshots arenas, diffs off-thread, restores only changed blocks. Paper 1.21, Java 21.
 
+![Arena reset demo](docs/demo.gif)
+
 Build: `gradlew build` → `build/libs`
+
+## Compatibility
+
+Tested on Paper 1.21 (build 130) with:
+
+- WorldGuard 7.0.12 + WorldEdit 7.3.9: resets work inside protected regions
+- GrimAC 2.3.75: resets cause no flags
 
 ## Commands
 
