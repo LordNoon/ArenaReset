@@ -22,7 +22,7 @@ Permission: `arenareset.admin`
 
 Select past the floor and walls. Fire and lava outside the region aren't reset.
 
-Blocks only. Item frames, paintings and armour stands aren't restored.
+Currently only blocks can be restored, meaning item frames, paintings and armour stands can't be.
 
 ## API
 
