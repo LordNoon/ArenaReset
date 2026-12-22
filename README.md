@@ -22,6 +22,8 @@ Permission: `arenareset.admin`
 
 Select past the floor and walls. Fire and lava outside the region aren't reset.
 
+Blocks only. Item frames, paintings and armour stands aren't restored.
+
 ## API
 
 `depend: [ArenaReset]`, main thread only.

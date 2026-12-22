@@ -1,6 +1,7 @@
 package arenareset;
 
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.util.BoundingBox;
 
 /** An inclusive block cuboid in a named world. */
@@ -14,6 +15,16 @@ record Region(String world, int minX, int minY, int minZ, int maxX, int maxY, in
                 Math.max(a.getBlockX(), b.getBlockX()),
                 Math.max(a.getBlockY(), b.getBlockY()),
                 Math.max(a.getBlockZ(), b.getBlockZ()));
+    }
+
+    /** Cuts off anything above or below the world. */
+    Region clamp(World world) {
+        Region clamped = new Region(this.world, minX, Math.max(minY, world.getMinHeight()), minZ,
+                maxX, Math.min(maxY, world.getMaxHeight() - 1), maxZ);
+        if (clamped.minY > clamped.maxY) {
+            throw new IllegalArgumentException("The selection is outside the world's height");
+        }
+        return clamped;
     }
 
     long volume() {

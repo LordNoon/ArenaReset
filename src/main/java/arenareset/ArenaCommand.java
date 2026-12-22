@@ -108,7 +108,7 @@ final class ArenaCommand implements TabExecutor, Listener {
             if (e != null) {
                 error(sender, message(e));
             } else {
-                info(sender, "Saved " + arena.name + " (" + region.volume() + " blocks)");
+                info(sender, "Saved " + arena.name + " (" + arena.region.volume() + " blocks)");
             }
         });
     }

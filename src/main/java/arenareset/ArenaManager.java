@@ -62,6 +62,8 @@ final class ArenaManager implements ArenaResetApi {
 
     private final Map<String, Arena> arenas = new TreeMap<>();
     private final Map<String, CompletableFuture<Integer>> resetting = new HashMap<>();
+    /** Arenas asked to reset again while already resetting. */
+    private final Set<String> again = new HashSet<>();
     private final Set<String> saving = new HashSet<>();
     private final Set<String> inUse = new HashSet<>();
     private final Map<String, Integer> elapsed = new HashMap<>();
@@ -158,6 +160,7 @@ final class ArenaManager implements ArenaResetApi {
             arena = require(arenaName);
             CompletableFuture<Integer> running = resetting.get(arena.name);
             if (running != null) {
+                again.add(arena.name);
                 return running.copy();
             }
             requireIdle(arena.name);
@@ -170,15 +173,11 @@ final class ArenaManager implements ArenaResetApi {
         resetting.put(arena.name, result);
         elapsed.remove(arena.name);
         loadChunks(world, arena.region)
-                .thenCompose(v -> restoreBlocks(arena, world, 1, 0))
-                .thenCompose(count -> restoreTiles(arena, world)
-                        // Setting tile data can nudge the blocks around it, so check once more.
-                        .thenCompose(v -> arena.tiles.isEmpty()
-                                ? CompletableFuture.completedFuture(count)
-                                : restoreBlocks(arena, world, 1, count)))
+                .thenCompose(v -> restore(arena, world, 0))
                 .whenComplete((count, error) -> {
-                    releaseChunks(world, arena.region);
                     resetting.remove(arena.name);
+                    again.remove(arena.name);
+                    releaseChunks(world, arena.region);
                     if (error != null) {
                         plugin.getLogger().log(Level.SEVERE, "Reset of arena " + arena.name + " failed", error);
                         result.completeExceptionally(error);
@@ -197,18 +196,20 @@ final class ArenaManager implements ArenaResetApi {
     }
 
     /** Saves what is in the region right now as the arena's original state. */
-    CompletableFuture<Arena> save(String arenaName, Region region) {
+    CompletableFuture<Arena> save(String arenaName, Region selection) {
         String name = key(arenaName);
         World world;
+        Region region;
         try {
             if (!NAME.matcher(name).matches()) {
                 throw new IllegalArgumentException("Names can only use a-z, 0-9, _ and - (32 characters at most)");
             }
+            requireIdle(name);
+            world = requireWorld(selection);
+            region = selection.clamp(world);
             if (region.volume() > maxBlocks) {
                 throw new IllegalArgumentException("That is " + region.volume() + " blocks, the limit is " + maxBlocks);
             }
-            requireIdle(name);
-            world = requireWorld(region);
         } catch (IllegalArgumentException | IllegalStateException e) {
             return CompletableFuture.failedFuture(e);
         }
@@ -241,8 +242,8 @@ final class ArenaManager implements ArenaResetApi {
                     return arena;
                 }, async)
                 .whenComplete((arena, error) -> worker.call(() -> { // back to the main thread
-                    releaseChunks(world, region);
                     saving.remove(name);
+                    releaseChunks(world, region);
                     if (error != null) {
                         plugin.getLogger().log(Level.SEVERE, "Saving arena " + name + " failed", error);
                         result.completeExceptionally(error);
@@ -338,6 +339,7 @@ final class ArenaManager implements ArenaResetApi {
     /** Loads the arena's chunks without blocking and keeps them loaded until released. */
     private CompletableFuture<Void> loadChunks(World world, Region region) {
         return forEachChunk(region, LOADS_AT_ONCE, (x, z) -> world.getChunkAtAsync(x, z)
+                .orTimeout(30, TimeUnit.SECONDS) // never completes if the world unloads meanwhile
                 .thenAccept(chunk -> world.addPluginChunkTicket(x, z, plugin)));
     }
 
@@ -347,6 +349,18 @@ final class ArenaManager implements ArenaResetApi {
                 world.removePluginChunkTicket(region.minChunkX() + x, region.minChunkZ() + z, plugin);
             }
         }
+    }
+
+    private CompletableFuture<Integer> restore(Arena arena, World world, int total) {
+        return restoreBlocks(arena, world, 1, total)
+                .thenCompose(count -> restoreTiles(arena, world)
+                        // Setting tile data can nudge the blocks around it, so check once more.
+                        .thenCompose(v -> arena.tiles.isEmpty()
+                                ? CompletableFuture.completedFuture(count)
+                                : restoreBlocks(arena, world, 1, count)))
+                .thenCompose(count -> again.remove(arena.name)
+                        ? restore(arena, world, count)
+                        : CompletableFuture.completedFuture(count));
     }
 
     /** Snapshot (main) -> compare (async) -> put back what differs (main), repeated until nothing differs. */

@@ -16,7 +16,7 @@ public interface ArenaResetApi {
 
     /**
      * Restores the arena to its saved state. The result is the number of blocks restored.
-     * If the arena is already resetting, that reset's future is returned.
+     * If the arena is already resetting, that reset checks everything again before it finishes.
      */
     CompletableFuture<Integer> reset(String arena);
 
