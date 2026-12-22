@@ -1,0 +1,14 @@
+name: ArenaReset
+version: '${version}'
+main: arenareset.ArenaResetPlugin
+api-version: '1.21'
+description: Saves arenas and restores them after a match.
+load: POSTWORLD
+commands:
+  arena:
+    description: Manage resettable arenas.
+    permission: arenareset.admin
+permissions:
+  arenareset.admin:
+    description: Create, edit and reset arenas.
+    default: op

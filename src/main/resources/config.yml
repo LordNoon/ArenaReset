@@ -1,0 +1,6 @@
+# Most main-thread time (milliseconds) spent on arena work per tick, shared by all arenas.
+# A tick is 50ms. Lower = gentler on the server, higher = faster resets.
+max-ms-per-tick: 3.0
+
+# Largest arena that can be saved, in blocks.
+max-arena-blocks: 20000000
