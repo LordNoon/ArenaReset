@@ -66,3 +66,9 @@ api.setTimer("a1", 300);                       // seconds, 0 = off
 ```
 
 `ArenaResetEvent` fires after each reset.
+
+## License
+
+Source available, not open source. Copyright (c) 2026 LordNoon, all rights reserved.
+
+Using the source or the plugin jar requires permission. Open an issue to ask.
