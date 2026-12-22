@@ -85,6 +85,7 @@ final class ArenaManager implements ArenaResetApi {
 
     /** Lets a save that is being written finish, so a shutdown cannot lose it. */
     void close() {
+        settings.save();
         async.shutdown();
         try {
             async.awaitTermination(10, TimeUnit.SECONDS);
@@ -269,6 +270,7 @@ final class ArenaManager implements ArenaResetApi {
 
     /** Called once a second. */
     void tickTimers() {
+        settings.save();
         for (String name : arenas.keySet()) {
             int timer = settings.timer(name);
             if (timer == 0 || inUse.contains(name) || resetting.containsKey(name) || saving.contains(name)) {

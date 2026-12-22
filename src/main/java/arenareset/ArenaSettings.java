@@ -12,6 +12,7 @@ final class ArenaSettings {
     private final Plugin plugin;
     private final File file;
     private final YamlConfiguration yaml;
+    private boolean changed;
 
     ArenaSettings(Plugin plugin) {
         this.plugin = plugin;
@@ -34,7 +35,7 @@ final class ArenaSettings {
 
     void set(String arena, String key, Object value) {
         yaml.set(arena + "." + key, value);
-        save();
+        changed = true;
     }
 
     void addDefaults(String arena) {
@@ -42,16 +43,21 @@ final class ArenaSettings {
             yaml.set(arena + ".timer", 0);
             yaml.set(arena + ".reset-on-start", false);
             yaml.set(arena + ".clear-entities", true);
-            save();
+            changed = true;
         }
     }
 
     void remove(String arena) {
         yaml.set(arena, null);
-        save();
+        changed = true;
     }
 
-    private void save() {
+    /** Writes pending changes. Called once a second, so many changes at once cost a single write. */
+    void save() {
+        if (!changed) {
+            return;
+        }
+        changed = false;
         try {
             yaml.save(file);
         } catch (IOException e) {
