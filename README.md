@@ -20,9 +20,27 @@ Permission: `arenareset.admin`
 /arena list
 ```
 
-Select past the floor and walls. Fire and lava outside the region aren't reset.
+## Usage
 
-Currently only blocks can be restored, meaning item frames, paintings and armour stands can't be.
+1. Select a few blocks past the floor and walls. Fire and lava outside the region aren't reset.
+2. Make the base (floor, outer walls) unbreakable, e.g. with WorldGuard. Leave only the fight area breakable.
+3. `startMatch` when the fight begins.
+4. When it ends, teleport players out, then call `endMatch`. Blocks can be restored on top of anyone still inside.
+5. Send the next players in once the future completes or `ArenaResetEvent` fires.
+
+- Don't run `/arena save` during a match. It saves the damage as the original.
+- Always call `endMatch`, or the timer stays paused.
+- `clear-entities` (on by default) removes items, projectiles, TNT and end crystals. Turn it off if the map uses crystals.
+- Currently only blocks can be restored, meaning item frames, paintings and armour stands can't be.
+
+WorldGuard example, with separate regions for the base and fight area:
+
+```
+/rg flag <base> tnt deny
+/rg flag <base> other-explosion deny
+/rg flag <base> creeper-explosion deny
+/rg flag <fight> build allow
+```
 
 ## API
 
@@ -32,7 +50,8 @@ Currently only blocks can be restored, meaning item frames, paintings and armour
 ArenaResetApi api = Bukkit.getServicesManager().load(ArenaResetApi.class);
 
 api.startMatch("a1");                          // pauses timer
-api.endMatch("a1").thenAccept(blocks -> {});   // clears flag, resets
+// teleport players out first
+api.endMatch("a1").thenAccept(blocks -> {});   // clears flag, resets, runs when ready
 api.reset("a1");
 api.setTimer("a1", 300);                       // seconds, 0 = off
 ```
